@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: spring-boot-starter-smart-mybatis-example
+  mybatis:
+    smart:
+      table-prefix: example_
+      naming-convention: underline_lower
+      auto-sync-db: true
+  datasource:
+    url: jdbc:mysql://g.ai:3306/smart_mybatis_example?useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
+    username: db_test
+    password: db_test
+    driver-class-name: com.mysql.cj.jdbc.Driver

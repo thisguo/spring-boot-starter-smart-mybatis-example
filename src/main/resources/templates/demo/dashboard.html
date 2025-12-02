@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Smart MyBatis 场景演示</title>
+    <style>
+        :root {
+            font-family: "Segoe UI", "PingFang SC", Arial, sans-serif;
+            color: #111827;
+            background-color: #0f172a;
+        }
+
+        body {
+            margin: 0;
+            background: #e2e8f0;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 260px;
+            background: linear-gradient(180deg, #0f172a, #1e293b);
+            color: #fff;
+            padding: 32px 24px;
+            box-sizing: border-box;
+        }
+
+        .brand {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 32px;
+        }
+
+        .nav-link {
+            display: block;
+            width: 100%;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            border: none;
+            border-radius: 10px;
+            background: transparent;
+            color: #cbd5f5;
+            text-align: left;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .nav-link.active {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+        }
+
+        .content {
+            flex: 1;
+            padding: 32px 48px 48px;
+            background: #f8fafc;
+        }
+
+        .panel {
+            display: none;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .panel.active {
+            display: flex;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .panel-header h2 {
+            margin: 0;
+            font-size: 26px;
+            color: #0f172a;
+        }
+
+        .panel-header p {
+            margin: 4px 0 0;
+            color: #475569;
+        }
+
+        .panel-actions button {
+            margin-left: 12px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.08);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px 10px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 14px;
+        }
+
+        th {
+            text-align: left;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .table-actions button {
+            margin-right: 8px;
+        }
+
+        button {
+            padding: 10px 18px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            background: #1d4ed8;
+            color: #fff;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button.secondary {
+            background: transparent;
+            border-color: #1d4ed8;
+            color: #1d4ed8;
+        }
+
+        button.text {
+            background: transparent;
+            color: #1d4ed8;
+            border: none;
+            padding: 0;
+        }
+
+        .code-card {
+            background: #0b1727;
+            color: #e2e8f0;
+            border-radius: 14px;
+            padding: 18px;
+            font-size: 13px;
+            box-shadow: 0 25px 50px rgba(11, 23, 39, 0.4);
+        }
+
+        .code-card h3 {
+            margin: 0 0 8px;
+            font-size: 15px;
+            color: #60a5fa;
+        }
+
+        pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-family: "JetBrains Mono", Consolas, monospace;
+        }
+
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+            z-index: 50;
+        }
+
+        .modal.hidden {
+            display: none;
+        }
+
+        .modal-dialog {
+            background: #fff;
+            border-radius: 16px;
+            width: min(520px, 100%);
+            padding: 24px;
+            position: relative;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .modal-header h3 {
+            margin: 0;
+        }
+
+        .close-btn {
+            background: transparent;
+            border: none;
+            font-size: 20px;
+            color: #475569;
+            cursor: pointer;
+        }
+
+        .modal form label {
+            display: block;
+            margin-bottom: 12px;
+            color: #475569;
+            font-size: 14px;
+        }
+
+        .modal input,
+        .modal select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #cbd5f5;
+            margin-top: 6px;
+            box-sizing: border-box;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-top: 12px;
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="brand">Smart MyBatis Demo</div>
+        <button class="nav-link active" data-section="customers">客户账户</button>
+        <button class="nav-link" data-section="products">商品目录</button>
+        <button class="nav-link" data-section="orders">采购订单</button>
+    </aside>
+    <section class="content">
+        <div id="section-customers" class="panel active">
+            <div class="panel-header">
+                <div>
+                    <h2>客户账户列表</h2>
+                    <p>演示 Smart MyBatis 对枚举字段和 DSL 查询的支持。</p>
+                </div>
+                <div class="panel-actions">
+                    <button class="secondary" onclick="openCustomerFilter()">筛选</button>
+                    <button onclick="openCustomerModal()">新增客户</button>
+                </div>
+            </div>
+            <div class="card">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>昵称</th>
+                        <th>邮箱</th>
+                        <th>手机号</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="customer-body"></tbody>
+                </table>
+            </div>
+            <div class="code-card" th:if="${codeSamples.containsKey('customers')}">
+                <h3 th:text="${codeSamples['customers'].title}">CustomerAccountService#search</h3>
+                <pre><code th:text="${codeSamples['customers'].content}">code</code></pre>
+            </div>
+        </div>
+
+        <div id="section-products" class="panel">
+            <div class="panel-header">
+                <div>
+                    <h2>商品目录列表</h2>
+                    <p>结合 Smart Mapper 的 DSL 过滤出指定 SKU 或状态的商品。</p>
+                </div>
+                <div class="panel-actions">
+                    <button class="secondary" onclick="openProductFilter()">筛选</button>
+                    <button onclick="openProductModal()">新增商品</button>
+                </div>
+            </div>
+            <div class="card">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>名称</th>
+                        <th>SKU</th>
+                        <th>售价</th>
+                        <th>库存</th>
+                        <th>上架</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="product-body"></tbody>
+                </table>
+            </div>
+            <div class="code-card" th:if="${codeSamples.containsKey('products')}">
+                <h3 th:text="${codeSamples['products'].title}">ProductCatalogService#search</h3>
+                <pre><code th:text="${codeSamples['products'].content}">code</code></pre>
+            </div>
+        </div>
+
+        <div id="section-orders" class="panel">
+            <div class="panel-header">
+                <div>
+                    <h2>采购订单列表</h2>
+                    <p>支持金额区间、状态等多条件组合查询。</p>
+                </div>
+                <div class="panel-actions">
+                    <button class="secondary" onclick="openOrderFilter()">筛选</button>
+                    <button onclick="openOrderModal()">新增订单</button>
+                </div>
+            </div>
+            <div class="card">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>订单号</th>
+                        <th>客户ID</th>
+                        <th>金额</th>
+                        <th>状态</th>
+                        <th>操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="order-body"></tbody>
+                </table>
+            </div>
+            <div class="code-card" th:if="${codeSamples.containsKey('orders')}">
+                <h3 th:text="${codeSamples['orders'].title}">PurchaseOrderService#search</h3>
+                <pre><code th:text="${codeSamples['orders'].content}">code</code></pre>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- Customer Create/Edit Modal -->
+<div class="modal hidden" id="customer-modal">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3 id="customer-modal-title">新增客户</h3>
+            <button class="close-btn" type="button" onclick="closeModal('customer-modal')">&times;</button>
+        </div>
+        <form id="customer-form">
+            <label>昵称
+                <input type="text" name="displayName" required>
+            </label>
+            <label>邮箱
+                <input type="email" name="email" required>
+            </label>
+            <label>手机号
+                <input type="text" name="phoneNumber">
+            </label>
+            <label>状态
+                <select name="status">
+                    <option value="ACTIVE">ACTIVE</option>
+                    <option value="PENDING">PENDING</option>
+                    <option value="SUSPENDED">SUSPENDED</option>
+                </select>
+            </label>
+            <div class="modal-footer">
+                <button class="secondary" type="button" onclick="closeModal('customer-modal')">取消</button>
+                <button type="submit">保存</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Customer Filter Modal -->
+<div class="modal hidden" id="customer-filter-modal">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3>筛选客户</h3>
+            <button class="close-btn" type="button" onclick="closeModal('customer-filter-modal')">&times;</button>
+        </div>
+        <form id="customer-filter-form">
+            <label>昵称关键字
+                <input type="text" name="displayName">
+            </label>
+            <label>邮箱
+                <input type="text" name="email">
+            </label>
+            <label>状态
+                <select name="status">
+                    <option value="">全部</option>
+                    <option value="ACTIVE">ACTIVE</option>
+                    <option value="PENDING">PENDING</option>
+                    <option value="SUSPENDED">SUSPENDED</option>
+                </select>
+            </label>
+            <div class="modal-footer">
+                <button class="text" type="button" onclick="resetCustomerFilters()">重置</button>
+                <button class="secondary" type="button" onclick="closeModal('customer-filter-modal')">取消</button>
+                <button type="submit">应用</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Product Create/Edit Modal -->
+<div class="modal hidden" id="product-modal">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3 id="product-modal-title">新增商品</h3>
+            <button class="close-btn" type="button" onclick="closeModal('product-modal')">&times;</button>
+        </div>
+        <form id="product-form">
+            <label>商品名称
+                <input type="text" name="productName" required>
+            </label>
+            <label>SKU
+                <input type="text" name="sku" required>
+            </label>
+            <label>售价
+                <input type="number" step="0.01" name="unitPrice" required>
+            </label>
+            <label>库存
+                <input type="number" name="inventoryQuantity" required>
+            </label>
+            <label>是否上架
+                <select name="enabled">
+                    <option value="true">是</option>
+                    <option value="false">否</option>
+                </select>
+            </label>
+            <div class="modal-footer">
+                <button class="secondary" type="button" onclick="closeModal('product-modal')">取消</button>
+                <button type="submit">保存</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Product Filter Modal -->
+<div class="modal hidden" id="product-filter-modal">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3>筛选商品</h3>
+            <button class="close-btn" type="button" onclick="closeModal('product-filter-modal')">&times;</button>
+        </div>
+        <form id="product-filter-form">
+            <label>商品名称
+                <input type="text" name="productName">
+            </label>
+            <label>SKU
+                <input type="text" name="sku">
+            </label>
+            <label>上架状态
+                <select name="enabled">
+                    <option value="">全部</option>
+                    <option value="true">已上架</option>
+                    <option value="false">已下架</option>
+                </select>
+            </label>
+            <div class="modal-footer">
+                <button class="text" type="button" onclick="resetProductFilters()">重置</button>
+                <button class="secondary" type="button" onclick="closeModal('product-filter-modal')">取消</button>
+                <button type="submit">应用</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Order Create/Edit Modal -->
+<div class="modal hidden" id="order-modal">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3 id="order-modal-title">新增订单</h3>
+            <button class="close-btn" type="button" onclick="closeModal('order-modal')">&times;</button>
+        </div>
+        <form id="order-form">
+            <label>订单号
+                <input type="text" name="orderNo" required>
+            </label>
+            <label>客户ID
+                <input type="number" name="customerId" required>
+            </label>
+            <label>订单金额
+                <input type="number" step="0.01" name="totalAmount" required>
+            </label>
+            <label>订单状态
+                <select name="orderStatus">
+                    <option value="CREATED">CREATED</option>
+                    <option value="PAID">PAID</option>
+                    <option value="SHIPPED">SHIPPED</option>
+                    <option value="COMPLETED">COMPLETED</option>
+                    <option value="CANCELLED">CANCELLED</option>
+                </select>
+            </label>
+            <div class="modal-footer">
+                <button class="secondary" type="button" onclick="closeModal('order-modal')">取消</button>
+                <button type="submit">保存</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Order Filter Modal -->
+<div class="modal hidden" id="order-filter-modal">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3>筛选订单</h3>
+            <button class="close-btn" type="button" onclick="closeModal('order-filter-modal')">&times;</button>
+        </div>
+        <form id="order-filter-form">
+            <label>订单号
+                <input type="text" name="orderNo">
+            </label>
+            <label>客户ID
+                <input type="number" name="customerId">
+            </label>
+            <label>订单状态
+                <select name="status">
+                    <option value="">全部</option>
+                    <option value="CREATED">CREATED</option>
+                    <option value="PAID">PAID</option>
+                    <option value="SHIPPED">SHIPPED</option>
+                    <option value="COMPLETED">COMPLETED</option>
+                    <option value="CANCELLED">CANCELLED</option>
+                </select>
+            </label>
+            <label>最小金额
+                <input type="number" step="0.01" name="minTotalAmount">
+            </label>
+            <label>最大金额
+                <input type="number" step="0.01" name="maxTotalAmount">
+            </label>
+            <div class="modal-footer">
+                <button class="text" type="button" onclick="resetOrderFilters()">重置</button>
+                <button class="secondary" type="button" onclick="closeModal('order-filter-modal')">取消</button>
+                <button type="submit">应用</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const jsonHeaders = {'Content-Type': 'application/json'};
+    const state = {
+        currentSection: 'customers',
+        customers: [],
+        products: [],
+        orders: [],
+        filters: {
+            customers: {displayName: '', email: '', status: ''},
+            products: {productName: '', sku: '', enabled: ''},
+            orders: {orderNo: '', customerId: '', status: '', minTotalAmount: '', maxTotalAmount: ''}
+        }
+    };
+
+    const openModal = (id) => document.getElementById(id).classList.remove('hidden');
+    const closeModal = (id) => document.getElementById(id).classList.add('hidden');
+
+    const setActiveSection = (section) => {
+        state.currentSection = section;
+        document.querySelectorAll('.nav-link').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.section === section);
+        });
+        document.querySelectorAll('.panel').forEach(panel => {
+            panel.classList.toggle('active', panel.id === `section-${section}`);
+        });
+    };
+
+    const handleResponse = async (response) => {
+        if (!response.ok) {
+            const message = await response.text();
+            alert(`接口请求失败: ${message}`);
+            throw new Error(message);
+        }
+        if (response.status === 204) {
+            return null;
+        }
+        return response.json();
+    };
+
+    const loadCustomers = async () => {
+        const params = new URLSearchParams(cleanParams(state.filters.customers));
+        const response = await fetch(params.toString() ? `/api/customers?${params}` : '/api/customers');
+        const data = await handleResponse(response);
+        state.customers = data || [];
+        const tbody = document.getElementById('customer-body');
+        tbody.innerHTML = state.customers.map(item => `
+            <tr>
+                <td>${item.id ?? '-'}</td>
+                <td>${item.displayName ?? ''}</td>
+                <td>${item.email ?? ''}</td>
+                <td>${item.phoneNumber ?? ''}</td>
+                <td>${item.status ?? ''}</td>
+                <td class="table-actions">
+                    <button class="secondary" onclick="editCustomer(${item.id})">编辑</button>
+                    <button onclick="deleteCustomer(${item.id})">删除</button>
+                </td>
+            </tr>
+        `).join('');
+    };
+
+    const loadProducts = async () => {
+        const params = new URLSearchParams(cleanParams(state.filters.products));
+        const response = await fetch(params.toString() ? `/api/products?${params}` : '/api/products');
+        const data = await handleResponse(response);
+        state.products = data || [];
+        const tbody = document.getElementById('product-body');
+        tbody.innerHTML = state.products.map(item => `
+            <tr>
+                <td>${item.id ?? '-'}</td>
+                <td>${item.productName ?? ''}</td>
+                <td>${item.sku ?? ''}</td>
+                <td>${item.unitPrice ?? ''}</td>
+                <td>${item.inventoryQuantity ?? ''}</td>
+                <td>${item.enabled ? '是' : '否'}</td>
+                <td class="table-actions">
+                    <button class="secondary" onclick="editProduct(${item.id})">编辑</button>
+                    <button onclick="deleteProduct(${item.id})">删除</button>
+                </td>
+            </tr>
+        `).join('');
+    };
+
+    const loadOrders = async () => {
+        const params = new URLSearchParams(cleanParams(state.filters.orders));
+        const response = await fetch(params.toString() ? `/api/orders?${params}` : '/api/orders');
+        const data = await handleResponse(response);
+        state.orders = data || [];
+        const tbody = document.getElementById('order-body');
+        tbody.innerHTML = state.orders.map(item => `
+            <tr>
+                <td>${item.id ?? '-'}</td>
+                <td>${item.orderNo ?? ''}</td>
+                <td>${item.customerId ?? ''}</td>
+                <td>${item.totalAmount ?? ''}</td>
+                <td>${item.orderStatus ?? ''}</td>
+                <td class="table-actions">
+                    <button class="secondary" onclick="editOrder(${item.id})">编辑</button>
+                    <button onclick="deleteOrder(${item.id})">删除</button>
+                </td>
+            </tr>
+        `).join('');
+    };
+
+    const openCustomerModal = (record = null) => {
+        const form = document.getElementById('customer-form');
+        form.dataset.mode = record ? 'edit' : 'create';
+        form.dataset.id = record?.id ?? '';
+        form.displayName.value = record?.displayName ?? '';
+        form.email.value = record?.email ?? '';
+        form.phoneNumber.value = record?.phoneNumber ?? '';
+        form.status.value = record?.status ?? 'ACTIVE';
+        document.getElementById('customer-modal-title').textContent = record ? '编辑客户' : '新增客户';
+        openModal('customer-modal');
+    };
+
+    const openCustomerFilter = () => {
+        const form = document.getElementById('customer-filter-form');
+        form.displayName.value = state.filters.customers.displayName ?? '';
+        form.email.value = state.filters.customers.email ?? '';
+        form.status.value = state.filters.customers.status ?? '';
+        openModal('customer-filter-modal');
+    };
+
+    const editCustomer = (id) => {
+        const record = state.customers.find(item => item.id === id);
+        if (record) {
+            openCustomerModal(record);
+        }
+    };
+
+    const openProductModal = (record = null) => {
+        const form = document.getElementById('product-form');
+        form.dataset.mode = record ? 'edit' : 'create';
+        form.dataset.id = record?.id ?? '';
+        form.productName.value = record?.productName ?? '';
+        form.sku.value = record?.sku ?? '';
+        form.unitPrice.value = record?.unitPrice ?? '';
+        form.inventoryQuantity.value = record?.inventoryQuantity ?? '';
+        form.enabled.value = record ? (record.enabled ? 'true' : 'false') : 'true';
+        document.getElementById('product-modal-title').textContent = record ? '编辑商品' : '新增商品';
+        openModal('product-modal');
+    };
+
+    const openProductFilter = () => {
+        const form = document.getElementById('product-filter-form');
+        form.productName.value = state.filters.products.productName ?? '';
+        form.sku.value = state.filters.products.sku ?? '';
+        form.enabled.value = state.filters.products.enabled ?? '';
+        openModal('product-filter-modal');
+    };
+
+    const editProduct = (id) => {
+        const record = state.products.find(item => item.id === id);
+        if (record) {
+            openProductModal(record);
+        }
+    };
+
+    const openOrderModal = (record = null) => {
+        const form = document.getElementById('order-form');
+        form.dataset.mode = record ? 'edit' : 'create';
+        form.dataset.id = record?.id ?? '';
+        form.orderNo.value = record?.orderNo ?? '';
+        form.customerId.value = record?.customerId ?? '';
+        form.totalAmount.value = record?.totalAmount ?? '';
+        form.orderStatus.value = record?.orderStatus ?? 'CREATED';
+        document.getElementById('order-modal-title').textContent = record ? '编辑订单' : '新增订单';
+        openModal('order-modal');
+    };
+
+    const openOrderFilter = () => {
+        const form = document.getElementById('order-filter-form');
+        Object.entries(state.filters.orders).forEach(([key, value]) => {
+            if (form[key]) form[key].value = value ?? '';
+        });
+        openModal('order-filter-modal');
+    };
+
+    const editOrder = (id) => {
+        const record = state.orders.find(item => item.id === id);
+        if (record) {
+            openOrderModal(record);
+        }
+    };
+
+    const submitCustomerForm = async (event) => {
+        event.preventDefault();
+        const form = event.target;
+        const payload = formDataToJson(new FormData(form));
+        const mode = form.dataset.mode;
+        const id = form.dataset.id;
+        const url = mode === 'edit' ? `/api/customers/${id}` : '/api/customers';
+        const method = mode === 'edit' ? 'PUT' : 'POST';
+        const response = await fetch(url, {method, headers: jsonHeaders, body: JSON.stringify(payload)});
+        await handleResponse(response);
+        closeModal('customer-modal');
+        await loadCustomers();
+    };
+
+    const submitProductForm = async (event) => {
+        event.preventDefault();
+        const form = event.target;
+        const payload = formDataToJson(new FormData(form));
+        payload.unitPrice = payload.unitPrice ? Number(payload.unitPrice) : null;
+        payload.inventoryQuantity = payload.inventoryQuantity ? Number(payload.inventoryQuantity) : null;
+        payload.enabled = payload.enabled === 'true';
+        const mode = form.dataset.mode;
+        const id = form.dataset.id;
+        const url = mode === 'edit' ? `/api/products/${id}` : '/api/products';
+        const method = mode === 'edit' ? 'PUT' : 'POST';
+        const response = await fetch(url, {method, headers: jsonHeaders, body: JSON.stringify(payload)});
+        await handleResponse(response);
+        closeModal('product-modal');
+        await loadProducts();
+    };
+
+    const submitOrderForm = async (event) => {
+        event.preventDefault();
+        const form = event.target;
+        const payload = formDataToJson(new FormData(form));
+        payload.customerId = payload.customerId ? Number(payload.customerId) : null;
+        payload.totalAmount = payload.totalAmount ? Number(payload.totalAmount) : null;
+        const mode = form.dataset.mode;
+        const id = form.dataset.id;
+        const url = mode === 'edit' ? `/api/orders/${id}` : '/api/orders';
+        const method = mode === 'edit' ? 'PUT' : 'POST';
+        const response = await fetch(url, {method, headers: jsonHeaders, body: JSON.stringify(payload)});
+        await handleResponse(response);
+        closeModal('order-modal');
+        await loadOrders();
+    };
+
+    const submitCustomerFilter = async (event) => {
+        event.preventDefault();
+        const payload = formDataToJson(new FormData(event.target));
+        state.filters.customers = payload;
+        closeModal('customer-filter-modal');
+        await loadCustomers();
+    };
+
+    const submitProductFilter = async (event) => {
+        event.preventDefault();
+        const payload = formDataToJson(new FormData(event.target));
+        state.filters.products = payload;
+        closeModal('product-filter-modal');
+        await loadProducts();
+    };
+
+    const submitOrderFilter = async (event) => {
+        event.preventDefault();
+        const payload = formDataToJson(new FormData(event.target));
+        state.filters.orders = payload;
+        closeModal('order-filter-modal');
+        await loadOrders();
+    };
+
+    const resetCustomerFilters = async () => {
+        state.filters.customers = {displayName: '', email: '', status: ''};
+        closeModal('customer-filter-modal');
+        await loadCustomers();
+    };
+
+    const resetProductFilters = async () => {
+        state.filters.products = {productName: '', sku: '', enabled: ''};
+        closeModal('product-filter-modal');
+        await loadProducts();
+    };
+
+    const resetOrderFilters = async () => {
+        state.filters.orders = {orderNo: '', customerId: '', status: '', minTotalAmount: '', maxTotalAmount: ''};
+        closeModal('order-filter-modal');
+        await loadOrders();
+    };
+
+    const deleteCustomer = async (id) => {
+        if (!confirm('确定要删除该客户吗？')) return;
+        const response = await fetch(`/api/customers/${id}`, {method: 'DELETE'});
+        await handleResponse(response);
+        await loadCustomers();
+    };
+
+    const deleteProduct = async (id) => {
+        if (!confirm('确定要删除该商品吗？')) return;
+        const response = await fetch(`/api/products/${id}`, {method: 'DELETE'});
+        await handleResponse(response);
+        await loadProducts();
+    };
+
+    const deleteOrder = async (id) => {
+        if (!confirm('确定要删除该订单吗？')) return;
+        const response = await fetch(`/api/orders/${id}`, {method: 'DELETE'});
+        await handleResponse(response);
+        await loadOrders();
+    };
+
+    const formDataToJson = (formData) => {
+        const result = {};
+        for (const [key, value] of formData.entries()) {
+            result[key] = value;
+        }
+        return result;
+    };
+
+    const cleanParams = (params) => Object.fromEntries(Object.entries(params).filter(([, value]) => value !== null && value !== undefined && value !== ''));
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.querySelectorAll('.nav-link').forEach(btn => {
+            btn.addEventListener('click', () => setActiveSection(btn.dataset.section));
+        });
+        document.getElementById('customer-form').addEventListener('submit', submitCustomerForm);
+        document.getElementById('product-form').addEventListener('submit', submitProductForm);
+        document.getElementById('order-form').addEventListener('submit', submitOrderForm);
+        document.getElementById('customer-filter-form').addEventListener('submit', submitCustomerFilter);
+        document.getElementById('product-filter-form').addEventListener('submit', submitProductFilter);
+        document.getElementById('order-filter-form').addEventListener('submit', submitOrderFilter);
+
+        loadCustomers();
+        loadProducts();
+        loadOrders();
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+@Service
+@RequiredArgsConstructor
+public class CustomerAccountService {
+
+    private final CustomerAccountMapper customerAccountMapper;
+
+    public List<CustomerAccount> search(String name, String email, CustomerStatus status) {
+        return customerAccountMapper.select(
+                Where.where()
+                        .ifAnd(CustomerAccount::getDisplayName).like(name)
+                        .ifAnd(CustomerAccount::getEmail).like(email)
+                        .ifAnd(CustomerAccount::getStatus).eq(status)
+        );
+    }
+}

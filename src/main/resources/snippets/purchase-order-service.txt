@@ -1,0 +1,21 @@
+@Service
+@RequiredArgsConstructor
+public class PurchaseOrderService {
+
+    private final PurchaseOrderMapper purchaseOrderMapper;
+
+    public List<PurchaseOrder> search(String orderNo,
+                                      Long customerId,
+                                      OrderStatus status,
+                                      BigDecimal minTotal,
+                                      BigDecimal maxTotal) {
+        return purchaseOrderMapper.select(
+                Where.where()
+                        .ifAnd(PurchaseOrder::getOrderNo).like(orderNo)
+                        .ifAnd(PurchaseOrder::getCustomerId).eq(customerId)
+                        .ifAnd(PurchaseOrder::getOrderStatus).eq(status)
+                        .ifAnd(PurchaseOrder::getTotalAmount).gte(minTotal)
+                        .ifAnd(PurchaseOrder::getTotalAmount).lte(maxTotal)
+        );
+    }
+}

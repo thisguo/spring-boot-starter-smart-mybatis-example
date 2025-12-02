@@ -1,0 +1,14 @@
+@Service
+@RequiredArgsConstructor
+public class ProductCatalogService {
+
+    private final ProductCatalogMapper productCatalogMapper;
+
+    public List<ProductCatalog> search(String name, String sku, Boolean enabled) {
+        return productCatalogMapper.select(Where.where()
+                .ifAnd(ProductCatalog::getProductName).like(name)
+                .ifAnd(ProductCatalog::getSku).like(sku)
+                .ifAnd(ProductCatalog::getEnabled).eq(enabled)
+        );
+    }
+}
